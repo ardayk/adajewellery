@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Ada Jewellery</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Montserrat',sans-serif;background:#f9f7f6;color:#333;scroll-behavior:smooth;}
+header{background:#fff;padding:20px 40px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.05);position:sticky;top:0;z-index:1000;}
+header h1{font-family:'Playfair Display',serif;color:#b38b6d}
+nav{display:flex;align-items:center}
+nav a{margin-left:20px;color:#888;text-decoration:none;cursor:pointer;}
+nav button{margin-left:20px;padding:8px 16px;border:none;border-radius:8px;background:#b38b6d;color:#fff;cursor:pointer}
+
+/* Bölümler */
+section{padding:60px;display:none;}
+section.active{display:block;}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:25px}
+.product{background:#fff;border-radius:16px;box-shadow:0 4px 15px rgba(0,0,0,.05);text-align:center;padding-bottom:15px;}
+.product img{width:100%;height:260px;object-fit:cover;border-top-left-radius:16px;border-top-right-radius:16px}
+.product-info{padding:15px}
+.price{color:#b38b6d;font-weight:600;margin-bottom:10px}
+button.add-to-cart{padding:8px 12px;border:none;border-radius:10px;background:#b38b6d;color:#fff;cursor:pointer;font-weight:600;transition:.3s}
+button.add-to-cart:hover{background:#a2785e}
+
+/* Login & Signup */
+#loginModal, #signupModal{
+position:fixed;top:0;left:0;width:100%;height:100%;
+background:rgba(0,0,0,.6);display:none;
+justify-content:center;align-items:center;z-index:2000
+}
+.login-box{
+background:#fff;padding:30px;border-radius:16px;width:320px;text-align:center
+}
+.login-box h2{color:#b38b6d;margin-bottom:15px}
+.login-box input{
+width:100%;padding:10px;margin-top:10px;border-radius:8px;border:1px solid #ddd
+}
+.login-box button{
+margin-top:15px;width:100%;padding:10px;border:none;border-radius:10px;
+background:#b38b6d;color:#fff;font-weight:600
+}
+
+/* Admin */
+#adminPanel{
+position:fixed;top:0;left:0;width:100%;height:100%;
+background:rgba(0,0,0,.7);display:none;
+justify-content:center;align-items:flex-start;padding-top:40px;z-index:3000
+}
+.admin-box{
+background:#fff;width:90%;max-width:800px;
+padding:30px;border-radius:16px
+}
+.admin-box h2{color:#b38b6d;text-align:center;margin-bottom:20px}
+.admin-item{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee}
+.admin-item button{
+background:#b38b6d;color:#fff;border:none;padding:6px 10px;border-radius:6px
+}
+
+/* Cart */
+.cart{margin-top:50px;background:#fff;padding:30px;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,.05);}
+.cart h2{text-align:center;color:#b38b6d;font-family:'Playfair Display',serif;margin-bottom:20px;}
+.cart-item{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee;}
+.total{text-align:right;font-size:16px;margin-top:15px;font-weight:600;color:#4d3c2f;}
+input,textarea{width:100%;padding:12px;margin-top:12px;border:1px solid #ddd;border-radius:10px;background:#fff;color:#333;transition:.3s;}
+input:focus, textarea:focus{border-color:#b38b6d;outline:none;}
+button.action{margin-top:15px;padding:12px;background:#b38b6d;color:#fff;border:none;border-radius:12px;font-weight:600;cursor:pointer;transition:.3s;}
+button.action:hover{background:#a2785e;}
+
+/* Kargo Takip */
+#tracking{margin-top:40px;padding:20px;background:#fff;border-radius:16px;display:none;}
+#tracking h3{color:#b38b6d;margin-bottom:15px;}
+#tracking p{margin-bottom:8px;}
+.progress-bar{width:100%;background:#eee;border-radius:12px;height:20px;margin-top:10px;}
+.progress{height:100%;background:#b38b6d;width:0%;border-radius:12px;text-align:center;color:#fff;line-height:20px;font-size:12px;font-weight:600;}
+</style>
+</head>
+<body>
+
+<header>
+<h1>ADA JEWELLERY</h1>
+<nav>
+<a onclick="showSection('home')">Ana Sayfa</a>
+<a onclick="showSection('products')">Ürünler</a>
+<a onclick="showSection('about')">Hakkımızda</a>
+<a onclick="showSection('contact')">İletişim</a>
+<button id="signupBtn" onclick="openSignup()">Üye Ol</button>
+<button id="loginBtn" onclick="openLogin()">Giriş</button>
+<button id="adminBtn" onclick="openAdmin()" style="display:none;">Admin</button>
+<button id="logoutBtn" onclick="logout()" style="display:none;">Çıkış</button>
+</nav>
+</header>
+
+<section id="home" class="active">
+<h2 style="text-align:center;color:#b38b6d;">Ana Sayfa</h2>
+<p style="text-align:center;">Ada Jewellery’ye hoş geldiniz! Lüks tasarımları keşfedin.</p>
+</section>
+
+<section id="products">
+<h2 style="text-align:center;color:#b38b6d;margin-bottom:40px">Ürünler</h2>
+<div class="products" id="productList"></div>
+</section>
+
+<section id="about">
+<h2 style="text-align:center;color:#b38b6d;">Hakkımızda</h2>
+<p style="text-align:center;">Ada Jewellery, zarif ve modern takılar sunan bir markadır.</p>
+</section>
+
+<section id="contact">
+<h2 style="text-align:center;color:#b38b6d;">İletişim</h2>
+<p style="text-align:center;">info@ada-jewellery.com</p>
+</section>
+
+<div id="loginModal">
+<div class="login-box">
+<h2>Giriş Yap</h2>
+<input id="loginEmail" placeholder="E-posta">
+<input id="loginPass" type="password" placeholder="Şifre">
+<button onclick="login()">Giriş</button>
+</div>
+</div>
+
+<div id="signupModal">
+<div class="login-box">
+<h2>Üye Ol</h2>
+<input id="signupEmail" placeholder="E-posta">
+<input id="signupPass" type="password" placeholder="Şifre">
+<button onclick="signup()">Üye Ol</button>
+</div>
+</div>
+
+<div id="adminPanel">
+<div class="admin-box">
+<h2>Admin Paneli</h2>
+<div>
+<h3>Yeni Ürün Ekle</h3>
+<input id="adminName" placeholder="Ürün Adı">
+<input id="adminPrice" type="number" placeholder="Fiyat">
+<input id="adminImg" placeholder="Görsel URL">
+<button class="action" onclick="addProduct()">Ekle</button>
+</div>
+<div style="margin-top:20px;">
+<h3>Ürünler</h3>
+<div id="adminProducts"></div>
+</div>
+<div style="margin-top:20px;">
+<h3>Siparişler</h3>
+<div id="adminOrders"></div>
+</div>
+<button onclick="closeAdmin()">Kapat</button>
+</div>
+</div>
+
+<!-- Cart -->
+<div class="cart">
+<h2>Sepet</h2>
+<div id="cartItems"></div>
+<div class="total" id="totalPrice">Toplam: ₺0</div>
+
+<input id="name" placeholder="Ad Soyad">
+<input id="phone" placeholder="Telefon">
+<textarea id="address" placeholder="Adres"></textarea>
+
+<button class="action" onclick="pay('cash')">Kapıda Ödeme</button>
+<button class="action" onclick="pay('bank')">Havale ile Ödeme</button>
+</div>
+
+<div id="tracking">
+<h3>Kargo Takip</h3>
+<input id="trackNo" placeholder="Sipariş Numaranızı Girin">
+<button class="action" onclick="trackOrder()">Sorgula</button>
+<div id="trackResult"></div>
+<div class="progress-bar"><div class="progress" id="trackProgress">0%</div></div>
+</div>
+
+<footer style="text-align:center;padding:30px;font-size:13px;color:#888;background:#fff;margin-top:40px;">© 2026 Ada Jewellery</footer>
+
+<script>
+// Genel
+function showSection(id){
+document.querySelectorAll("section").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+}
+
+// Ürünler
+let products=[{name:"Altın Kolye",price:250,images:["https://images.unsplash.com/photo-1600180758890-6b94519a8ba6"]},
+{name:"Pırlanta Yüzük",price:250,images:["https://images.unsplash.com/photo-1602524817584-8d7a38c6f216"]},
+{name:"İnci Küpe",price:250,images:["https://images.unsplash.com/photo-1617038260897-41a1f14a8ca5"]}];
+
+let cart=JSON.parse(localStorage.getItem("adaCart"))||[];
+let trackingOrders=JSON.parse(localStorage.getItem("adaOrders"))||[];
+const ADMIN_EMAIL="ardayigitkanbur@gmail.com";
+const ADMIN_PASS="273235";
+
+renderProducts();
+renderCart();
+
+// Üye Ol
+function openSignup(){document.getElementById("signupModal").style.display="flex";}
+function signup(){
+const email=document.getElementById("signupEmail").value;
+const pass=document.getElementById("signupPass").value;
+if(!email||!pass){alert("Tüm alanları doldurun");return;}
+let users=JSON.parse(localStorage.getItem("adaUsers"))||[];
+if(users.find(u=>u.email===email)){alert("Kullanıcı zaten kayıtlı");return;}
+users.push({email,pass});
+localStorage.setItem("adaUsers",JSON.stringify(users));
+alert("Üye olundu! Giriş yapabilirsiniz.");
+document.getElementById("signupModal").style.display="none";
+}
+
+// Giriş
+function openLogin(){document.getElementById("loginModal").style.display="flex";}
+function login(){
+const email=document.getElementById("loginEmail").value;
+const pass=document.getElementById("loginPass").value;
+let users=JSON.parse(localStorage.getItem("adaUsers"))||[];
+if((email===ADMIN_EMAIL && pass===ADMIN_PASS) || users.find(u=>u.email===email && u.pass===pass)){
+localStorage.setItem("isAdmin",(email===ADMIN_EMAIL && pass===ADMIN_PASS)?"true":"false");
+document.getElementById("loginModal").style.display="none";
+document.getElementById("logoutBtn").style.display="inline-block";
+document.getElementById("signupBtn").style.display="none";
+if(email===ADMIN_EMAIL && pass===ADMIN_PASS){document.getElementById("adminBtn").style.display="inline-block";}
+document.getElementById("tracking").style.display="block";
+alert("Giriş başarılı!");
+}else{alert("Bilgiler hatalı");}
+}
+function logout(){
+localStorage.removeItem("isAdmin");
+document.getElementById("adminBtn").style.display="none";
+document.getElementById("logoutBtn").style.display="none";
+document.getElementById("signupBtn").style.display="inline-block";
+document.getElementById("tracking").style.display="none";
+alert("Çıkış yapıldı");
+}
+
+// Admin panel
+function openAdmin(){document.getElementById("adminPanel").style.display="flex";renderAdmin();}
+function closeAdmin(){document.getElementById("adminPanel").style.display="none";}
+
+// Render ürünler
+function renderProducts(){
+const list=document.getElementById("productList");
+list.innerHTML="";
+products.forEach((p,i)=>{
+const div=document.createElement("div");
+div.className="product";
+div.innerHTML=`<img src="${p.images[0]}">
+<div class="product-info">
+<h3>${p.name}</h3>
+<p class="price">₺${p.price}</p>
+<button class="add-to-cart" onclick="addToCart(${i})">Sepete Ekle</button>
+</div>`;
+list.appendChild(div);
+});
+}
+
+// Sepet
+function addToCart(i){
+const item=products[i];
+const idx=cart.findIndex(x=>x.name===item.name);
+if(idx>=0){cart[idx].qty+=1;}else{cart.push({name:item.name,price:item.price,qty:1});}
+saveCart();
+alert(item.name+" sepete eklendi!");
+}
+function renderCart(){
+const cartItems=document.getElementById("cartItems");
+let html="",total=0;
+cart.forEach((c,i)=>{total+=c.price*c.qty;
+html+=`<div class="cart-item">${c.name} <div><button onclick="changeQty(${i},-1)">−</button>${c.qty}<button onclick="changeQty(${i},1)">+</button></div></div>`;});
+if(total<=1000 && total>0) total+=59.99; // kargo ücreti
+document.getElementById("totalPrice").innerText="Toplam: ₺"+total.toFixed(2);
+cartItems.innerHTML=html;
+}
+function changeQty(i,a){cart[i].qty+=a;if(cart[i].qty<=0)cart.splice(i,1);saveCart();}
+function saveCart(){localStorage.setItem("adaCart",JSON.stringify(cart));renderCart();}
+
+// Ödeme: cash (kapıda), bank (havale)
+function pay(method){
+const name=document.getElementById("name").value;
+const phone=document.getElementById("phone").value;
+const address=document.getElementById("address").value;
+if(!name||!phone||!address){alert("Ad, telefon ve adres gerekli");return;}
+if(!cart.length){alert("Sepet boş");return;}
+let total=cart.reduce((a,c)=>a+c.price*c.qty,0);
+let discount=0;
+if(method==="bank"){discount=total*0.03; total-=discount; alert(`Havale ile ödeme seçildi. %3 indirim uygulandı. Ödenecek: ₺${total.toFixed(2)}\nIBAN: TR64 0013 4000 0236 8073 0000 01\nAlıcı: Arda Yiğit KANBUR`);}
+if(total<=1000) total+=59.99; // kargo
+const no="ADA-"+Date.now();
+trackingOrders.push({no,name,phone,address,items:[...cart],status:"Hazırlanıyor"});
+localStorage.setItem("adaOrders",JSON.stringify(trackingOrders));
+cart=[];saveCart();
+alert(`Sipariş kaydedildi! Sipariş Numaranız: ${no}\nToplam Tutar: ₺${total.toFixed(2)}`);
+document.getElementById("tracking").style.display="block";
+renderAdmin();
+}
+
+// Admin
+function renderAdmin(){
+const div=document.getElementById("adminProducts");
+div.innerHTML="";
+products.forEach((p,i)=>{const d=document.createElement("div");d.className="admin-item";d.innerHTML=`${p.name} - ₺${p.price} <button onclick="deleteProduct(${i})">Sil</button>`;div.appendChild(d);});
+const orderDiv=document.getElementById("adminOrders");
+orderDiv.innerHTML="";
+trackingOrders.forEach((o,idx)=>{const d=document.createElement("div");d.className="admin-item";
+d.innerHTML=`${o.no} - ${o.name} - ${o.items.length} ürün - Durum: ${o.status} <button onclick="updateStatus(${idx})">Güncelle</button>`;
+orderDiv.appendChild(d);});
+}
+function addProduct(){
+const name=document.getElementById("adminName").value;
+const price=parseFloat(document.getElementById("adminPrice").value);
+const img=document.getElementById("adminImg").value;
+if(!name||!price||!img){alert("Tüm alanları doldurun");return;}
+products.push({name,price,images:[img]});
+renderProducts();renderAdmin();alert("Ürün eklendi!");
+}
+function deleteProduct(i){products.splice(i,1);renderProducts();renderAdmin();}
+function updateStatus(idx){
+const s=prompt("Yeni durum girin (Hazırlanıyor / Kargoya Verildi / Teslim Edildi)",trackingOrders[idx].status);
+if(s){trackingOrders[idx].status=s;localStorage.setItem("adaOrders",JSON.stringify(trackingOrders));renderAdmin();}
+}
+
+// Kargo Takip
+function trackOrder(){
+const no=document.getElementById("trackNo").value.trim();
+if(!no){alert("Sipariş numarası girin");return;}
+const order=trackingOrders.find(o=>o.no===no);
+const res=document.getElementById("trackResult");
+const prog=document.getElementById("trackProgress");
+if(order){
+res.innerHTML=`Sipariş Durumu: <b>${order.status}</b>`;
+let width=0;
+if(order.status==="Hazırlanıyor") width=33;
+else if(order.status==="Kargoya Verildi") width=66;
+else if(order.status==="Teslim Edildi") width=100;
+prog.style.width=width+"%"; prog.innerText=width+"%";
+}else{res.innerHTML="Sipariş bulunamadı"; prog.style.width="0%"; prog.innerText="0%";}
+}
+</script>
+
+</body>
+</html>
